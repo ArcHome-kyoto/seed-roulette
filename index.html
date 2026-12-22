@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SEED 抽選ルーレット</title>
+<style>
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-align: center;
+    padding: 20px;
+    background: #f5f5f5;
+  }
+  h1 {
+    margin-bottom: 10px;
+  }
+  #roulette {
+    font-size: 48px;
+    font-weight: bold;
+    margin: 40px auto 10px;
+    padding: 30px;
+    width: 80%;
+    max-width: 600px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    min-height: 80px;
+  }
+  #winner {
+    font-size: 32px;
+    font-weight: bold;
+    margin-top: 20px;
+    min-height: 40px;
+  }
+  .buttons {
+    margin: 16px 0;
+  }
+  button {
+    font-size: 18px;
+    padding: 10px 24px;
+    margin: 4px 6px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+  }
+  #startBtn {
+    background: #2e7d32;
+    color: white;
+  }
+  #stopBtn {
+    background: #c62828;
+    color: white;
+  }
+  #resetBtn {
+    background: #455a64;
+    color: white;
+  }
+  #historyResetBtn {
+    background: #6a1b9a;
+    color: white;
+  }
+  #manualResetBtn {
+    background: #00838f;
+    color: white;
+  }
+  #adminPanel {
+    display: none;
+  }
+  body.admin-mode #adminPanel {
+    display: block;
+  }
+  #manualAdjust {
+    text-align: left;
+    margin: 10px auto 12px;
+    max-width: 680px;
+    background: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .adjust-row {
+    display: grid;
+    grid-template-columns: 1fr 130px 70px;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .adjust-row:last-child {
+    border-bottom: none;
+  }
+  .adjust-row select {
+    font-size: 13px;
+    padding: 3px 6px;
+  }
+  .adjust-rate {
+    text-align: right;
+    color: #555;
+  }
+  #probabilityInfo {
+    text-align: left;
+    margin: 10px auto 20px;
+    max-width: 680px;
+    background: #fff8e1;
+    padding: 12px 16px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  #members {
+    text-align: left;
+    margin: 20px auto;
+    max-width: 680px;
+    background: white;
+    padding: 16px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    max-height: 280px;
+    overflow-y: auto;
+    font-size: 14px;
+  }
+  #members h2 {
+    font-size: 16px;
+    margin-top: 0;
+  }
+  .member-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .member-row input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    padding: 2px 4px;
+  }
+  .member-row label {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .member-row button.remove {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eeeeee;
+  }
+  #addMemberBtn {
+    font-size: 13px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: none;
+    background: #1976d2;
+    color: white;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  small {
+    color: #555;
+  }
+
+  /* &#127882;紙吹雪風クラッカー */
+  #confetti-container {
+    position: fixed;
+    pointer-events: none;
+    inset: 0;
+    overflow: hidden;
+    z-index: 999;
+  }
+  .confetti-piece {
+    position: absolute;
+    top: -10vh;
+    opacity: 0.9;
+    animation-name: confetti-fall;
+    animation-timing-function: linear;
+  }
+  @keyframes confetti-fall {
+    0% {
+      transform: translate3d(0, 0, 0) rotateZ(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translate3d(20px, 110vh, 0) rotateZ(720deg);
+      opacity: 0;
+    }
+  }
+
+[hidden]{display:none!important}button:disabled{opacity:.45;cursor:not-allowed}input,select{font:inherit;max-width:100%;box-sizing:border-box}#login{max-width:380px;margin:40px auto;padding:24px;background:white;border-radius:16px}#login input{display:block;width:100%;padding:12px;margin:12px 0;border:1px solid #ccc;border-radius:6px}#login button{background:#1976d2;color:white}#tools button{font-size:13px;padding:7px 12px}#status{min-height:20px;font-size:12px;color:#555}#members{max-height:350px}#adminPanel{max-width:680px;margin:auto;background:white;padding:12px;border-radius:12px}#history{max-height:180px;overflow:auto;text-align:left;font-size:13px}.adjust-row{grid-template-columns:minmax(0,1fr) 120px 73px}.adjust-row span{overflow-wrap:anywhere}#roulette{box-sizing:border-box;overflow-wrap:anywhere}#winner{overflow-wrap:anywhere}@media(max-width:480px){body{padding:10px}h1{font-size:22px}#roulette{font-size:36px;width:95%}button{padding:10px 14px;font-size:15px}}
+</style></head><body>
+<h1 id="title">&#127919; SEED 抽選ルーレット &#127919;</h1>
+<section id="login"><h2>管理者ログイン</h2><form id="loginForm"><input id="email" type="email" placeholder="メールアドレス" required autocomplete="username"><input id="password" type="password" placeholder="パスワード" required autocomplete="current-password"><button type="submit">ログイン</button></form><div id="loginStatus" role="status"></div></section>
+<main id="app" hidden>
+<div id="roulette">スタンバイ中</div>
+<div class="buttons"><button id="startBtn">▶ スタート</button><button id="stopBtn">⏹ ストップ</button><button id="resetBtn">&#128257; リセット</button></div>
+<div id="winner"></div><div id="status" role="status"></div>
+<div id="adminPanel"><h2>管理モード</h2><div id="manualAdjust"><strong>当選確率・手動倍率</strong><p><small>過去の当選回数に応じた自動調整。前回当選者の重みは追加で25%に。0%は完全除外。</small></p><div id="manualAdjustList"></div></div><h3>当選履歴（新規記録）</h3><div id="history"></div><div class="buttons"><button id="historyResetBtn">当選履歴リセット</button><button id="manualResetBtn">手動調整リセット</button><button id="exportBtn">バックアップ保存</button><button id="importBtn">バックアップ復元</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="bulkBtn">メンバー一括登録</button></div></div>
+<div id="members"><h2>メンバー一覧（除外＆追加可能）</h2><small>名前・追加・削除は自動保存。除外はページを開き直すと解除。</small><div id="memberList"></div><button id="addMemberBtn">＋ メンバー追加</button></div>
+<div id="tools"><button id="syncBtn">最新データを読み込む</button><button id="logoutBtn">ログアウト</button></div>
+</main><div id="confetti-container"></div><audio id="fanfare" src="fanfare.mp3" preload="none"></audio>
+<script>
+'use strict';
+const URL_BASE='https://sdelcsllblqcqlbmlcej.supabase.co';
+const PUBLIC_KEY='sb_publishable_aS4vRvZKrUdwtnvPopp5IA_4Y4SrMlY';
+const $=id=>document.getElementById(id);
+let session=null, state=null, excluded=new Set(), spinning=false,busy=false,timer=null,drawNames=[],stopRequested=false;
+const rates=[0,0.1,0.25,0.5,0.75,1];
+function status(t){$('status').textContent=t}
+function validate(data){
+ if(!data||!Array.isArray(data.baseMembers)||data.baseMembers.some(n=>typeof n!=='string'||!n.trim()))throw Error('メンバー一覧が不正です');
+ const baseMembers=data.baseMembers.map(n=>n.trim());if(new Set(baseMembers).size!==baseMembers.length)throw Error('同じ名前は登録できません');
+ const winCounts=Object.create(null),manualRates=Object.create(null);
+ for(const n of baseMembers){const c=Object.hasOwn(data.winCounts||{},n)?data.winCounts[n]:0;const r=Object.hasOwn(data.manualRates||{},n)?data.manualRates[n]:1;winCounts[n]=Number.isSafeInteger(c)&&c>=0?c:0;manualRates[n]=rates.includes(Number(r))?Number(r):1}
+ const history=Array.isArray(data.history)?data.history.filter(x=>x&&typeof x.name==='string'&&typeof x.at==='string'&&Number.isFinite(Date.parse(x.at))).map(x=>({name:x.name,at:x.at})):[];
+ return {baseMembers,winCounts,manualRates,lastWinner:baseMembers.includes(data.lastWinner)?data.lastWinner:null,history};
+}
+async function request(path,body,token){
+ const res=await fetch(URL_BASE+path,{method:'POST',headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
+ const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.message||data.msg||data.error_description||('HTTP '+res.status));return data;
+}
+function setSession(s){if(!s.expires_at&&s.expires_in)s.expires_at=Math.floor(Date.now()/1000)+s.expires_in;session=s;sessionStorage.setItem('seed_cloud_session',JSON.stringify(s))}
+async function rpc(name,body={}){
+ if(!session)throw Error('ログインしてください');
+ if(session.expires_at&&Date.now()/1000>session.expires_at-60){
+ try{setSession(await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token}))}catch(e){logout();throw Error('ログイン期限切れです。再ログインしてください')}
+ }
+ const result=await request('/rest/v1/rpc/'+name,body,session.access_token);return Array.isArray(result)?result[0]:result;
+}
+function adopt(s){if(!s||!s.data)throw Error('DBの応答が不正です');state={revision:s.revision,data:validate(s.data)};excluded=new Set([...excluded].filter(n=>state.data.baseMembers.includes(n)))}
+async function load(){adopt(await rpc('seed_get_state'));render();status('クラウド同期済み')}
+function logout(){clearTimeout(timer);session=null;state=null;spinning=false;busy=false;sessionStorage.removeItem('seed_cloud_session');$('app').hidden=true;$('login').hidden=false;document.body.classList.remove('admin-mode');$('password').value='';$('loginStatus').textContent=''}
+async function enter(){await load();$('login').hidden=true;$('app').hidden=false}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginStatus').textContent='接続中…';const b=e.target.querySelector('button');b.disabled=true;try{setSession(await request('/auth/v1/token?grant_type=password',{email:$('email').value,password:$('password').value}));$('password').value='';await enter();$('loginStatus').textContent=''}catch(err){$('loginStatus').textContent='ログインまたは接続失敗：'+err.message}finally{b.disabled=false}});
+const copy=()=>JSON.parse(JSON.stringify(state.data));
+function weight(n){let d=state.data;return d.manualRates[n]/Math.pow(d.winCounts[n]+1,1.2)*(d.lastWinner===n?0.25:1)}
+function candidates(){return state.data.baseMembers.filter(n=>!excluded.has(n)&&weight(n)>0)}
+function lock(){const locked=spinning||busy;document.querySelectorAll('#members input,#members button,#adminPanel button,#adminPanel select,#syncBtn,#logoutBtn').forEach(e=>e.disabled=locked);$('startBtn').disabled=locked;$('stopBtn').disabled=!spinning||stopRequested;$('resetBtn').disabled=busy}
+function render(){
+ if(!state)return;
+ const list=$('memberList');list.replaceChildren();
+ for(const n of state.data.baseMembers){
+  const row=document.createElement('div');row.className='member-row';
+  const input=document.createElement('input');input.value=n;input.type='text';
+  input.onchange=()=>{const next=input.value.trim();if(!next||state.data.baseMembers.some(x=>x!==n&&x===next)){alert('空欄・重複名は使用できません');input.value=n;return}if(next===n)return;const d=copy();d.baseMembers=d.baseMembers.map(x=>x===n?next:x);const wc=Object.assign(Object.create(null),d.winCounts),mr=Object.assign(Object.create(null),d.manualRates);wc[next]=wc[n];mr[next]=mr[n];delete wc[n];delete mr[n];d.winCounts=wc;d.manualRates=mr;if(d.lastWinner===n)d.lastWinner=next;if(excluded.delete(n))excluded.add(next);save(d)};
+  const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=excluded.has(n);check.onchange=()=>{if(check.checked)excluded.add(n);else excluded.delete(n);renderAdmin()};label.append(check,' 除外');
+  const del=document.createElement('button');del.className='remove';del.textContent='削除';del.onclick=()=>{if(!confirm(n+' さんを削除しますか？ 当選回数・倍率も削除されます。'))return;const d=copy();d.baseMembers=d.baseMembers.filter(x=>x!==n);delete d.winCounts[n];delete d.manualRates[n];if(d.lastWinner===n)d.lastWinner=null;save(d)};
+  row.append(input,label,del);list.append(row);
+ }
+ renderAdmin();lock();
+}
+function renderAdmin(){
+ const list=$('manualAdjustList');list.replaceChildren();const sum=candidates().reduce((s,n)=>s+weight(n),0);
+ for(const n of state.data.baseMembers){const row=document.createElement('div');row.className='adjust-row';const a=document.createElement('span');a.textContent=n+'（'+state.data.winCounts[n]+'回'+(state.data.lastWinner===n?'・前回':'')+'）';const sel=document.createElement('select');for(const r of [...rates].reverse()){const opt=document.createElement('option');opt.value=r;opt.textContent=(r*100)+'%';sel.append(opt)}sel.value=state.data.manualRates[n];sel.onchange=()=>{const d=copy();d.manualRates[n]=Number(sel.value);save(d)};const p=document.createElement('span');p.textContent=(sum&&!excluded.has(n)?100*weight(n)/sum:0).toFixed(2)+'%';row.append(a,sel,p);list.append(row)}
+ const h=$('history');h.replaceChildren();for(const x of [...state.data.history].reverse()){const line=document.createElement('div');line.textContent=new Date(x.at).toLocaleString('ja-JP')+'　'+x.name;h.append(line)}if(!state.data.history.length)h.textContent='日時付き履歴はまだありません。旧版の累計回数は別途引き継がれます。';lock();
+}
+async function save(d){
+ if(busy||spinning||!state)return;busy=true;lock();status('保存中…');try{adopt(await rpc('seed_save_state',{p_revision:state.revision,p_data:validate(d)}));status('クラウド保存済み')}catch(err){status('保存できませんでした：'+err.message);alert('変更を確認できません。最新データを再確認してください。');try{await load()}catch{}}finally{busy=false;render()}
+}
+$('addMemberBtn').onclick=()=>{const n=prompt('追加するメンバー名');if(n===null)return;const d=copy();d.baseMembers.push(n);save(d)};
+$('bulkBtn').onclick=()=>{const v=prompt('追加する名前を改行または読点で区切って入力してください');if(!v)return;const d=copy();d.baseMembers.push(...v.split(/[\n、,]+/).map(x=>x.trim()).filter(Boolean));save(d)};
+$('manualResetBtn').onclick=()=>{if(confirm('手動倍率を全員100%に戻しますか？')){const d=copy();d.manualRates={};save(d)}};
+$('historyResetBtn').onclick=()=>{if(confirm('当選回数・前回当選者・日時付き履歴をすべてリセットしますか？')){const d=copy();d.winCounts={};d.lastWinner=null;d.history=[];save(d)}};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:3,...state.data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SEED_roulette_backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=validate(JSON.parse(await f.text()));if(confirm('クラウドのメンバー・履歴・倍率をバックアップで上書きしますか？'))await save(d)}catch(err){alert('復元失敗：'+err.message)}};
+function animate(){if(!spinning)return;$('roulette').textContent=drawNames[Math.floor(Math.random()*drawNames.length)];timer=setTimeout(animate,65)}
+$('startBtn').onclick=async()=>{if(busy||spinning)return;busy=true;lock();try{await load();drawNames=candidates();if(!drawNames.length){alert('抽選対象が0人です');return}spinning=true;stopRequested=false;$('winner').textContent='';$('confetti-container').replaceChildren();animate()}catch(e){status('同期失敗：'+e.message)}finally{busy=false;lock()}};
+$('stopBtn').onclick=async()=>{if(!spinning||stopRequested||busy)return;stopRequested=true;busy=true;lock();try{const result=await rpc('seed_draw',{p_revision:state.revision,p_excluded:[...excluded]});adopt(result.state);await new Promise(r=>setTimeout(r,800));clearTimeout(timer);spinning=false;$('roulette').textContent=result.winner;$('winner').textContent='当選：'+result.winner+' さん 🎉';status('当選結果をクラウドに保存しました');celebrate();$('fanfare').currentTime=0;$('fanfare').play().catch(()=>{})}catch(err){clearTimeout(timer);spinning=false;$('roulette').textContent='抽選結果を確認してください';status('抽選エラー：'+err.message+'。管理画面で最新履歴を確認してください。');try{adopt(await rpc('seed_get_state'))}catch{}}finally{busy=false;stopRequested=false;render()}};
+$('resetBtn').onclick=()=>{if(busy)return;clearTimeout(timer);spinning=false;stopRequested=false;$('roulette').textContent='スタンバイ中';$('winner').textContent='';$('confetti-container').replaceChildren();lock()};
+$('syncBtn').onclick=async()=>{if(busy||spinning)return;busy=true;lock();try{await load()}catch(e){status('同期失敗：'+e.message)}finally{busy=false;lock()}};
+$('logoutBtn').onclick=logout;
+function celebrate(){const el=$('confetti-container');for(let i=0;i<120;i++){const p=document.createElement('div');p.className='confetti-piece';p.style.cssText='left:'+(Math.random()*100)+'vw;width:8px;height:12px;background:hsl('+(Math.random()*360)+' 85% 50%);animation-duration:'+(2+Math.random()*2)+'s;animation-delay:'+(Math.random()*.4)+'s';el.append(p);setTimeout(()=>p.remove(),4500)}}
+function toggle(){if(state&&!busy&&!spinning)document.body.classList.toggle('admin-mode')}
+let taps=0,tapTimer;$('title').onclick=()=>{clearTimeout(tapTimer);if(++taps>=5){taps=0;toggle()}else tapTimer=setTimeout(()=>taps=0,1200)};
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='a'){e.preventDefault();toggle()}});
+try{const saved=sessionStorage.getItem('seed_cloud_session');if(saved){session=JSON.parse(saved);enter().catch(()=>logout())}}catch{}
+</script></body></html>
