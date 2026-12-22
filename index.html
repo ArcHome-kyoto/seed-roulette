@@ -192,7 +192,7 @@
 <div id="roulette">スタンバイ中</div>
 <div class="buttons"><button id="startBtn">▶ スタート</button><button id="stopBtn">⏹ ストップ</button><button id="resetBtn">&#128257; リセット</button></div>
 <div id="winner"></div><div id="status" role="status"></div>
-<div id="adminPanel"><h2>管理モード</h2><div id="manualAdjust"><strong>当選確率・手動倍率</strong><p><small>過去の当選回数に応じた自動調整。前回当選者の重みは追加で25%に。0%は完全除外。</small></p><div id="manualAdjustList"></div></div><h3>当選履歴（新規記録）</h3><div id="history"></div><div class="buttons"><button id="historyResetBtn">当選履歴リセット</button><button id="manualResetBtn">手動調整リセット</button><button id="exportBtn">バックアップ保存</button><button id="importBtn">バックアップ復元</button><button id="importHistoryBtn">旧版の履歴のみ復元</button><input id="historyFile" type="file" accept=".json,application/json" hidden><input id="importFile" type="file" accept=".json,application/json" hidden><button id="bulkBtn">メンバー一括登録</button></div></div>
+<div id="adminPanel"><h2>管理モード</h2><div id="manualAdjust"><strong>当選確率・手動倍率</strong><p><small>過去の当選回数に応じた自動調整。前回当選者の重みは追加で25%に。0%は完全除外。</small></p><div id="manualAdjustList"></div></div><details id="countEditor" style="text-align:left;margin:16px auto;padding:12px;border:1px solid #ddd;border-radius:10px"><summary style="cursor:pointer;font-weight:700">過去の当選回数を手入力</summary><p><small>各メンバーの累計当選回数を入力し、最後に「当選回数を保存」を押してください。日時付き履歴は変更されません。</small></p><div id="countList" style="max-height:330px;overflow:auto"></div><label style="display:block;margin-top:12px">前回当選者 <select id="lastWinnerInput" style="padding:6px;max-width:100%"></select></label><button id="saveCountsBtn" style="background:#1976d2;color:white;font-size:15px">当選回数を保存</button></details><h3>当選履歴（新規記録）</h3><div id="history"></div><div class="buttons"><button id="historyResetBtn">当選履歴リセット</button><button id="manualResetBtn">手動調整リセット</button><button id="exportBtn">バックアップ保存</button><button id="importBtn">バックアップ復元</button><button id="importHistoryBtn">旧版の履歴のみ復元</button><input id="historyFile" type="file" accept=".json,application/json" hidden><input id="importFile" type="file" accept=".json,application/json" hidden><button id="bulkBtn">メンバー一括登録</button></div></div>
 <div id="members"><h2>メンバー一覧（除外＆追加可能）</h2><small>名前・追加・削除は自動保存。除外はページを開き直すと解除。</small><div id="memberList"></div><button id="addMemberBtn">＋ メンバー追加</button></div>
 <div id="tools"><button id="syncBtn">最新データを読み込む</button><button id="logoutBtn">ログアウト</button></div>
 </main><div id="confetti-container"></div><audio id="fanfare" src="fanfare.mp3" preload="none"></audio>
@@ -232,7 +232,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginSt
 const copy=()=>JSON.parse(JSON.stringify(state.data));
 function weight(n){let d=state.data;return d.manualRates[n]/Math.pow(d.winCounts[n]+1,1.2)*(d.lastWinner===n?0.25:1)}
 function candidates(){return state.data.baseMembers.filter(n=>!excluded.has(n)&&weight(n)>0)}
-function lock(){const locked=spinning||busy;document.querySelectorAll('#members input,#members button,#adminPanel button,#adminPanel select,#syncBtn,#logoutBtn').forEach(e=>e.disabled=locked);$('startBtn').disabled=locked;$('stopBtn').disabled=!spinning||stopRequested;$('resetBtn').disabled=busy}
+function lock(){const locked=spinning||busy;document.querySelectorAll('#members input,#members button,#adminPanel button,#adminPanel select,#adminPanel input,#syncBtn,#logoutBtn').forEach(e=>e.disabled=locked);$('startBtn').disabled=locked;$('stopBtn').disabled=!spinning||stopRequested;$('resetBtn').disabled=busy}
 function render(){
  if(!state)return;
  const list=$('memberList');list.replaceChildren();
@@ -246,10 +246,42 @@ function render(){
  }
  renderAdmin();lock();
 }
+function applyManualCounts(current, entries, previous){
+ const d=validate(current), map=new Map(entries);
+ for(const name of d.baseMembers){
+  const raw=map.get(name);
+  if(typeof raw!=='string'||!/^\d+$/.test(raw.trim()))throw Error(name+' さんの当選回数を0以上の整数で入力してください。');
+  const count=Number(raw);
+  if(!Number.isSafeInteger(count)||count<0)throw Error(name+' さんの当選回数が不正です。');
+  d.winCounts[name]=count;
+ }
+ d.lastWinner=d.baseMembers.includes(previous)?previous:null;
+ return d;
+}
+function renderCountEditor(){
+ const list=$('countList');list.replaceChildren();
+ for(const name of state.data.baseMembers){
+  const row=document.createElement('label');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 86px 24px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #eee';
+  const title=document.createElement('span');title.textContent=name;
+  const input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.inputMode='numeric';input.value=String(state.data.winCounts[name]);input.dataset.member=name;input.style.cssText='width:100%;padding:5px;text-align:right';input.setAttribute('aria-label',name+' さんの当選回数');
+  const unit=document.createElement('span');unit.textContent='回';row.append(title,input,unit);list.append(row);
+ }
+ const select=$('lastWinnerInput');select.replaceChildren();
+ for(const name of ['',...state.data.baseMembers]){const opt=document.createElement('option');opt.value=name;opt.textContent=name||'指定なし';select.append(opt)}
+ select.value=state.data.lastWinner||'';
+}
+$('saveCountsBtn').onclick=async()=>{
+ if(busy||spinning||!state)return;
+ try{
+  const entries=[...$('countList').querySelectorAll('input')].map(el=>[el.dataset.member,el.value]);
+  const d=applyManualCounts(state.data,entries,$('lastWinnerInput').value);
+  await save(d);
+ }catch(err){alert(err.message)}
+};
 function renderAdmin(){
  const list=$('manualAdjustList');list.replaceChildren();const sum=candidates().reduce((s,n)=>s+weight(n),0);
  for(const n of state.data.baseMembers){const row=document.createElement('div');row.className='adjust-row';const a=document.createElement('span');a.textContent=n+'（'+state.data.winCounts[n]+'回'+(state.data.lastWinner===n?'・前回':'')+'）';const sel=document.createElement('select');for(const r of [...rates].reverse()){const opt=document.createElement('option');opt.value=r;opt.textContent=(r*100)+'%';sel.append(opt)}sel.value=state.data.manualRates[n];sel.onchange=()=>{const d=copy();d.manualRates[n]=Number(sel.value);save(d)};const p=document.createElement('span');p.textContent=(sum&&!excluded.has(n)?100*weight(n)/sum:0).toFixed(2)+'%';row.append(a,sel,p);list.append(row)}
- const h=$('history');h.replaceChildren();for(const x of [...state.data.history].reverse()){const line=document.createElement('div');line.textContent=new Date(x.at).toLocaleString('ja-JP')+'　'+x.name;h.append(line)}if(!state.data.history.length)h.textContent='日時付き履歴はまだありません。旧版の累計回数は別途引き継がれます。';lock();
+ renderCountEditor();const h=$('history');h.replaceChildren();for(const x of [...state.data.history].reverse()){const line=document.createElement('div');line.textContent=new Date(x.at).toLocaleString('ja-JP')+'　'+x.name;h.append(line)}if(!state.data.history.length)h.textContent='日時付き履歴はまだありません。旧版の累計回数は別途引き継がれます。';lock();
 }
 async function save(d){
  if(busy||spinning||!state)return;busy=true;lock();status('保存中…');try{adopt(await rpc('seed_save_state',{p_revision:state.revision,p_data:validate(d)}));status('クラウド保存済み')}catch(err){status('保存できませんでした：'+err.message);alert('変更を確認できません。最新データを再確認してください。');try{await load()}catch{}}finally{busy=false;render()}
