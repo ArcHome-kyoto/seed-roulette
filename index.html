@@ -316,9 +316,25 @@ $('historyFile').onchange=async e=>{
  }catch(err){alert('履歴のみ復元できません：'+err.message)}
 };
 $('importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=validate(JSON.parse(await f.text()));if(confirm('クラウドのメンバー・履歴・倍率をバックアップで上書きしますか？'))await save(d)}catch(err){alert('復元失敗：'+err.message)}};
-function animate(){if(!spinning)return;$('roulette').textContent=drawNames[Math.floor(Math.random()*drawNames.length)];timer=setTimeout(animate,65)}
+function showNextName(){
+ if(!drawNames.length)return;
+ const current=$('roulette').textContent;
+ const pool=drawNames.length>1?drawNames.filter(n=>n!==current):drawNames;
+ $('roulette').textContent=pool[Math.floor(Math.random()*pool.length)];
+}
+function animate(){if(!spinning)return;showNextName();timer=setTimeout(animate,60)}
+const STOP_DELAYS=[85,110,135,160,185,210,235,260,285,310,335,360,385,410,435];
+async function slowDown(){
+ clearTimeout(timer);timer=null;
+ for(const delay of STOP_DELAYS){
+  await new Promise(resolve=>{timer=setTimeout(resolve,delay)});
+  showNextName();
+ }
+ await new Promise(resolve=>{timer=setTimeout(resolve,450)});
+ clearTimeout(timer);timer=null;
+}
 $('startBtn').onclick=async()=>{if(busy||spinning)return;busy=true;lock();try{await load();drawNames=candidates();if(!drawNames.length){alert('抽選対象が0人です');return}spinning=true;stopRequested=false;$('winner').textContent='';$('confetti-container').replaceChildren();animate()}catch(e){status('同期失敗：'+e.message)}finally{busy=false;lock()}};
-$('stopBtn').onclick=async()=>{if(!spinning||stopRequested||busy)return;stopRequested=true;busy=true;lock();try{const result=await rpc('seed_draw',{p_revision:state.revision,p_excluded:[...excluded]});adopt(result.state);await new Promise(r=>setTimeout(r,800));clearTimeout(timer);spinning=false;$('roulette').textContent=result.winner;$('winner').textContent='当選：'+result.winner+' さん 🎉';status('当選結果をクラウドに保存しました');celebrate();$('fanfare').currentTime=0;$('fanfare').play().catch(()=>{})}catch(err){clearTimeout(timer);spinning=false;$('roulette').textContent='抽選結果を確認してください';status('抽選エラー：'+err.message+'。管理画面で最新履歴を確認してください。');try{adopt(await rpc('seed_get_state'))}catch{}}finally{busy=false;stopRequested=false;render()}};
+$('stopBtn').onclick=async()=>{if(!spinning||stopRequested||busy)return;stopRequested=true;busy=true;lock();try{const result=await rpc('seed_draw',{p_revision:state.revision,p_excluded:[...excluded]});adopt(result.state);await slowDown();spinning=false;$('roulette').textContent=result.winner;$('winner').textContent='当選：'+result.winner+' さん 🎉';status('当選結果をクラウドに保存しました');celebrate();$('fanfare').currentTime=0;$('fanfare').play().catch(()=>{})}catch(err){clearTimeout(timer);spinning=false;$('roulette').textContent='抽選結果を確認してください';status('抽選エラー：'+err.message+'。管理画面で最新履歴を確認してください。');try{adopt(await rpc('seed_get_state'))}catch{}}finally{busy=false;stopRequested=false;render()}};
 $('resetBtn').onclick=()=>{if(busy)return;clearTimeout(timer);spinning=false;stopRequested=false;$('roulette').textContent='スタンバイ中';$('winner').textContent='';$('confetti-container').replaceChildren();lock()};
 $('syncBtn').onclick=async()=>{if(busy||spinning)return;busy=true;lock();try{await load()}catch(e){status('同期失敗：'+e.message)}finally{busy=false;lock()}};
 $('logoutBtn').onclick=logout;
