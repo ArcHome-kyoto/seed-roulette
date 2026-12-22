@@ -192,7 +192,7 @@
 <div id="roulette">スタンバイ中</div>
 <div class="buttons"><button id="startBtn">▶ スタート</button><button id="stopBtn">⏹ ストップ</button><button id="resetBtn">&#128257; リセット</button></div>
 <div id="winner"></div><div id="status" role="status"></div>
-<div id="adminPanel"><h2>管理モード</h2><div id="manualAdjust"><strong>当選確率・手動倍率</strong><p><small>過去の当選回数に応じた自動調整。前回当選者の重みは追加で25%に。0%は完全除外。</small></p><div id="manualAdjustList"></div></div><h3>当選履歴（新規記録）</h3><div id="history"></div><div class="buttons"><button id="historyResetBtn">当選履歴リセット</button><button id="manualResetBtn">手動調整リセット</button><button id="exportBtn">バックアップ保存</button><button id="importBtn">バックアップ復元</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="bulkBtn">メンバー一括登録</button></div></div>
+<div id="adminPanel"><h2>管理モード</h2><div id="manualAdjust"><strong>当選確率・手動倍率</strong><p><small>過去の当選回数に応じた自動調整。前回当選者の重みは追加で25%に。0%は完全除外。</small></p><div id="manualAdjustList"></div></div><h3>当選履歴（新規記録）</h3><div id="history"></div><div class="buttons"><button id="historyResetBtn">当選履歴リセット</button><button id="manualResetBtn">手動調整リセット</button><button id="exportBtn">バックアップ保存</button><button id="importBtn">バックアップ復元</button><button id="importHistoryBtn">旧版の履歴のみ復元</button><input id="historyFile" type="file" accept=".json,application/json" hidden><input id="importFile" type="file" accept=".json,application/json" hidden><button id="bulkBtn">メンバー一括登録</button></div></div>
 <div id="members"><h2>メンバー一覧（除外＆追加可能）</h2><small>名前・追加・削除は自動保存。除外はページを開き直すと解除。</small><div id="memberList"></div><button id="addMemberBtn">＋ メンバー追加</button></div>
 <div id="tools"><button id="syncBtn">最新データを読み込む</button><button id="logoutBtn">ログアウト</button></div>
 </main><div id="confetti-container"></div><audio id="fanfare" src="fanfare.mp3" preload="none"></audio>
@@ -260,6 +260,29 @@ $('manualResetBtn').onclick=()=>{if(confirm('手動倍率を全員100%に戻し�
 $('historyResetBtn').onclick=()=>{if(confirm('当選回数・前回当選者・日時付き履歴をすべてリセットしますか？')){const d=copy();d.winCounts={};d.lastWinner=null;d.history=[];save(d)}};
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:3,...state.data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SEED_roulette_backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 $('importBtn').onclick=()=>$('importFile').click();
+function mergeLegacyHistory(current, raw){
+ if(!raw||raw.version!==2||!Array.isArray(raw.baseMembers)||!raw.winCounts||typeof raw.winCounts!=='object'||Array.isArray(raw.winCounts))throw Error('旧版（version 2）のバックアップJSONを選んでください。');
+ const old=validate(raw), d=validate(current), names=new Set(old.baseMembers);
+ const matched=d.baseMembers.filter(n=>names.has(n));
+ if(!matched.length)throw Error('一致するメンバー名がありません。旧版と同じ表記か確認してください。');
+ for(const n of matched){
+  const dated=d.history.filter(x=>x.name===n).length;
+  const combined=old.winCounts[n]+dated;
+  if(!Number.isSafeInteger(combined))throw Error('当選回数が大きすぎます。');
+  d.winCounts[n]=Math.max(d.winCounts[n],combined);
+ }
+ if(!d.history.length&&d.baseMembers.includes(old.lastWinner))d.lastWinner=old.lastWinner;
+ return {data:d,matched,missing:old.baseMembers.filter(n=>!d.baseMembers.includes(n))};
+}
+$('importHistoryBtn').onclick=()=>$('historyFile').click();
+$('historyFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f||busy||spinning||!state)return;
+ try{
+  const raw=JSON.parse(await f.text());const result=mergeLegacyHistory(state.data,raw);
+  const detail=result.missing.length?'\n現在の名簿にいない旧メンバー（取り込まない）：'+result.missing.join('、'):'';
+  if(confirm('一致したメンバー '+result.matched.length+' 名の旧版当選履歴を反映します。\n登録済みのメンバー・手動倍率・オンライン日時付き履歴は維持します。\n旧版はオンライン移行前のバックアップを選んでください。'+detail))await save(result.data);
+ }catch(err){alert('履歴のみ復元できません：'+err.message)}
+};
 $('importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=validate(JSON.parse(await f.text()));if(confirm('クラウドのメンバー・履歴・倍率をバックアップで上書きしますか？'))await save(d)}catch(err){alert('復元失敗：'+err.message)}};
 function animate(){if(!spinning)return;$('roulette').textContent=drawNames[Math.floor(Math.random()*drawNames.length)];timer=setTimeout(animate,65)}
 $('startBtn').onclick=async()=>{if(busy||spinning)return;busy=true;lock();try{await load();drawNames=candidates();if(!drawNames.length){alert('抽選対象が0人です');return}spinning=true;stopRequested=false;$('winner').textContent='';$('confetti-container').replaceChildren();animate()}catch(e){status('同期失敗：'+e.message)}finally{busy=false;lock()}};
