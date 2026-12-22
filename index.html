@@ -191,7 +191,7 @@
 <main id="app" hidden>
 <div id="roulette">スタンバイ中</div>
 <div class="buttons"><button id="startBtn">▶ スタート</button><button id="stopBtn">⏹ ストップ</button><button id="resetBtn">&#128257; リセット</button></div>
-<div id="winner"></div><div id="status" role="status"></div>
+<div id="winner"></div><div id="status" role="status" hidden></div>
 <div id="adminPanel"><h2>管理モード</h2><div id="manualAdjust"><strong>当選確率・手動倍率</strong><p><small>過去の当選回数に応じた自動調整。前回当選者の重みは追加で25%に。0%は完全除外。</small></p><div id="manualAdjustList"></div></div><details id="countEditor" style="text-align:left;margin:16px auto;padding:12px;border:1px solid #ddd;border-radius:10px"><summary style="cursor:pointer;font-weight:700">過去の当選回数を手入力</summary><p><small>各メンバーの累計当選回数を入力し、最後に「当選回数を保存」を押してください。日時付き履歴は変更されません。</small></p><div id="countList" style="max-height:330px;overflow:auto"></div><label style="display:block;margin-top:12px">前回当選者 <select id="lastWinnerInput" style="padding:6px;max-width:100%"></select></label><button id="saveCountsBtn" style="background:#1976d2;color:white;font-size:15px">当選回数を保存</button></details><h3>当選履歴（新規記録）</h3><div id="history"></div><div class="buttons"><button id="historyResetBtn">当選履歴リセット</button><button id="manualResetBtn">手動調整リセット</button><button id="exportBtn">バックアップ保存</button><button id="importBtn">バックアップ復元</button><button id="importHistoryBtn">旧版の履歴のみ復元</button><input id="historyFile" type="file" accept=".json,application/json" hidden><input id="importFile" type="file" accept=".json,application/json" hidden><button id="bulkBtn">メンバー一括登録</button></div></div>
 <div id="members"><h2>メンバー一覧（除外＆追加可能）</h2><small>名前・追加・削除は自動保存。除外はページを開き直すと解除。</small><div id="memberList"></div><button id="addMemberBtn">＋ メンバー追加</button></div>
 <div id="tools"><button id="syncBtn">最新データを読み込む</button><button id="logoutBtn">ログアウト</button></div>
@@ -203,7 +203,7 @@ const PUBLIC_KEY='sb_publishable_aS4vRvZKrUdwtnvPopp5IA_4Y4SrMlY';
 const $=id=>document.getElementById(id);
 let session=null, state=null, excluded=new Set(), spinning=false,busy=false,timer=null,drawNames=[],stopRequested=false;
 const rates=[0,0.1,0.25,0.5,0.75,1];
-function status(t){$('status').textContent=t}
+function status(t){const el=$('status');const error=/失敗|エラー|できません/.test(t);el.textContent=error?t:'';el.hidden=!error;}
 function validate(data){
  if(!data||!Array.isArray(data.baseMembers)||data.baseMembers.some(n=>typeof n!=='string'||!n.trim()))throw Error('メンバー一覧が不正です');
  const baseMembers=data.baseMembers.map(n=>n.trim());if(new Set(baseMembers).size!==baseMembers.length)throw Error('同じ名前は登録できません');
